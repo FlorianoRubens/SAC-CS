@@ -76,6 +76,14 @@ html[data-theme="framer"]{
   --brand-soft:#161a2b; --brand-line:#262b40; --brand:#5b8cff;
   --sh-1:none; --sh-2:0 4px 14px rgba(0,0,0,.45); --sh-3:0 16px 40px rgba(0,0,0,.55);
 }
+html[data-theme="aco-escovado"]{
+  --bg:#c5cad1; --surface:#e6e9ed; --surface-2:#dde1e6; --surface-3:#d2d7dd;
+  --text:#161c24; --text-2:#38424f; --muted:#4a5563; --border:#b3bac3;
+  --accent:#37424f; --success:#25805e; --warn:#a96a0c; --danger:#b83a38; --purple:#5f4fc4;
+  --brand:#25805e; --brand-soft:#c9cfd7; --brand-line:#a9b1bb;
+  --sh-1:0 1px 2px rgba(22,28,36,.08); --sh-2:0 4px 14px rgba(22,28,36,.12); --sh-3:0 16px 40px rgba(22,28,36,.18);
+}
+html[data-theme="aco-escovado"] .filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -662,6 +670,7 @@ body.role-viewer .editor-only{display:none !important}
       <button data-theme-choice="grafite" style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:transparent;border-radius:8px;padding:7px 9px;cursor:pointer;text-align:left;color:var(--text);font-size:12px;"><span style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#15161a,#4fb3bf);flex-shrink:0;"></span>Grafite</button>
       <button data-theme-choice="raycast" style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:transparent;border-radius:8px;padding:7px 9px;cursor:pointer;text-align:left;color:var(--text);font-size:12px;"><span style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#0e0e10,#ff6363);flex-shrink:0;"></span>Raycast</button>
       <button data-theme-choice="framer" style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:transparent;border-radius:8px;padding:7px 9px;cursor:pointer;text-align:left;color:var(--text);font-size:12px;"><span style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#0a0a10,#5b8cff);flex-shrink:0;"></span>Framer</button>
+      <button data-theme-choice="aco-escovado" style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:transparent;border-radius:8px;padding:7px 9px;cursor:pointer;text-align:left;color:var(--text);font-size:12px;"><span style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#c5cad1,#37424f);flex-shrink:0;border:1px solid #0002;"></span>Aço escovado</button>
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:10px;">Só muda a cor deste navegador. O cabeçalho verde/dourado não é afetado.</div>
   </div>
