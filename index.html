@@ -525,6 +525,11 @@ body.report-open #report-overlay{display:block}
 .rp-pre{white-space:pre-line;overflow-wrap:anywhere}
 .rp-upd{border-left:2px solid #3a4352;padding-left:8px;margin-bottom:5px}
 .rp-upd-meta{font-size:10px;color:var(--r-muted)}
+.rp-etapas{margin:0 0 8px}
+.rp-et-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.rp-et{font-size:10.5px;border-radius:999px;padding:2px 9px;background:var(--r-surface3);color:var(--r-text2);border:1px solid var(--r-border)}
+.rp-et.r{background:#0f3d2c;color:#7fe0b4;border-color:#1D9E75}
+.rp-et.a{background:#3d2e0a;color:#f2c261;border-color:#EF9F27}
 .rp-earlier{font-size:10px;color:var(--r-muted);font-style:italic;margin-top:2px}
 @media(max-width:600px){.report-paper{padding:16px 14px}}
 @page report{size:A4;margin:12mm}
@@ -540,6 +545,33 @@ body.report-open #report-overlay{display:block}
   .rp-card{break-inside:avoid}
 }
 
+.etapas-line{border-top:1px solid var(--border);background:var(--surface-2);padding:8px 18px}
+.etapas-line[hidden]{display:none}
+.et-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;font-size:12px;color:var(--text-2)}
+.et-row b{color:var(--text)}
+.et-mini{display:inline-flex;align-items:center}
+.et-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;background:transparent;flex:none}
+.et-dot.r{background:var(--success);border-color:var(--success)}
+.et-dot.a{border-color:var(--warn)}
+.et-dot svg{width:8px;height:8px}
+.et-link{width:14px;height:2px;background:var(--border);flex:none}
+.et-arrow{margin-left:auto;color:var(--muted);transition:transform .15s}
+.etapas-line.et-open .et-arrow{transform:rotate(180deg)}
+.et-full{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.etapas-line.et-open .et-full{display:block}
+.et-track{display:flex;flex-wrap:wrap;gap:12px 0}
+.et-step{display:flex;flex-direction:column;align-items:center;text-align:center;width:calc(100% / 6);min-width:84px;position:relative;padding:0 3px;box-sizing:border-box}
+.et-step .et-dot{width:18px;height:18px}
+.et-step .et-dot svg{width:10px;height:10px}
+.et-step::before{content:"";position:absolute;top:8px;left:calc(-50% + 12px);width:calc(100% - 24px);height:2px;background:var(--border)}
+.et-step:first-child::before{display:none}
+.et-name{font-size:11px;font-weight:700;color:var(--text);margin-top:5px;word-break:break-word;line-height:1.2}
+.et-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.et-sub.a{color:var(--warn)}
+.et-edit{display:block;margin:10px 0 0 auto;font-size:11px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;padding:0}
+.et-edit-row{display:flex;gap:6px;margin-bottom:8px}
+.et-edit-row input{flex:1;min-width:0}
+.et-edit-row select{flex:none;width:130px}
 body.role-viewer .editor-only{display:none !important}
 </style>
 </head>
@@ -1066,6 +1098,17 @@ body.role-viewer .editor-only{display:none !important}
     <div class="modal-foot"><button type="button" data-close-modal>Cancelar</button><button type="submit" class="save">Salvar ação</button></div>
   </form>
 </div>
+<div class="modal-backdrop" id="etapas-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head"><h3>Etapas do chamado</h3><button type="button" class="modal-close" data-close-etapas>×</button></div>
+    <div class="modal-body" style="display:block">
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Liste as etapas deste chamado (ex.: Câmera, Portão) e marque o andamento de cada uma.</p>
+      <div id="etapas-list"></div>
+      <button type="button" class="mini-btn" id="etapas-add">+ Adicionar etapa</button>
+    </div>
+    <div class="modal-foot"><button type="button" data-close-etapas>Cancelar</button><button type="button" class="save" id="etapas-save">Salvar etapas</button></div>
+  </div>
+</div>
 <div class="modal-backdrop" id="report-modal">
   <div class="modal" style="max-width:520px">
     <div class="modal-head"><h3>Relatório de chamados abertos</h3><button type="button" class="modal-close" data-close-modal>×</button></div>
@@ -1365,7 +1408,7 @@ body.role-viewer .editor-only{display:none !important}
       if(!deadlineTimeline&&intro){deadlineTimeline=document.createElement('div');deadlineTimeline.className='deadline-timeline';intro.insertAdjacentElement('afterend',deadlineTimeline)}
       if(deadlineTimeline)deadlineTimeline.innerHTML=buildDeadlineTimelineSVG(card);
       updateAwaitingBanner(card);
-      updateLastUpdateStrip(card);
+      updateLastUpdateStrip(card);updateEtapasLine(card);
       card.classList.remove('risk-today','risk-none','risk-extended','risk-ok');
       if(card.querySelector('.prazo-badge.today,.prazo-badge.overdue'))card.classList.add('risk-today');
       else if(card.querySelector('.prazo-badge.none'))card.classList.add('risk-none');
@@ -1390,7 +1433,7 @@ body.role-viewer .editor-only{display:none !important}
         }
       });
       let tools=card.querySelector('.edit-tools');if(!tools){tools=document.createElement('div');tools.className='edit-tools';card.querySelector('.card-right')?.appendChild(tools)}
-      tools.innerHTML=`<button type="button" class="mini-btn edit-card editor-only" data-card="${card.id}">Editar cliente</button><button type="button" class="mini-btn add-action editor-only" data-card="${card.id}">+ Nova ação</button><button type="button" class="mini-btn complete-card editor-only" data-card="${card.id}">✓ Concluir chamado</button>`;
+      tools.innerHTML=`<button type="button" class="mini-btn edit-card editor-only" data-card="${card.id}">Editar cliente</button><button type="button" class="mini-btn etapas-btn editor-only" data-card="${card.id}">Etapas</button><button type="button" class="mini-btn add-action editor-only" data-card="${card.id}">+ Nova ação</button><button type="button" class="mini-btn complete-card editor-only" data-card="${card.id}">✓ Concluir chamado</button>`;
     });
     flagRecurrentClients();
   }
@@ -1637,7 +1680,7 @@ body.role-viewer .editor-only{display:none !important}
     const date=formatDate(document.getElementById('complete-date').value),owner=document.getElementById('complete-owner').value.trim(),solution=document.getElementById('complete-solution').value.trim(),evidence=document.getElementById('complete-evidence').value.trim(),validation=document.getElementById('complete-validation').value;
     const isPending=/aguardando validação/i.test(validation);
     addAction(card,'done',owner,`Chamado concluído em ${date}. ${solution} Validação: ${validation}.`,evidence);
-    const item=document.createElement('div');item.className='resolved-item';item.dataset.completedFrom=card.id;item.dataset.team=team;item.dataset.category=card.dataset.category||'';
+    const item=document.createElement('div');item.className='resolved-item';item.dataset.completedFrom=card.id;item.dataset.team=team;item.dataset.category=card.dataset.category||'';if(card.dataset.etapas)item.dataset.etapas=card.dataset.etapas;
     const check=document.createElement('div');check.className='resolved-check';
     check.innerHTML=isPending?'<span style="font-size:13px;line-height:1;">⏳</span>':'<svg viewBox="0 0 10 8" fill="none" stroke="var(--success)" stroke-width="1.8"><path d="M1 4l3 3 5-6"/></svg>';
     if(isPending)check.style.cssText='background:color-mix(in srgb,#c9922f 15%,transparent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
@@ -1686,7 +1729,7 @@ body.role-viewer .editor-only{display:none !important}
       const aberturaMatch=clean(clonedTimelineWrap?.querySelector('.abertura-row')?.textContent).match(/Abertura em\s*(.+)$/i);
       const aberturaDisplay=aberturaMatch?aberturaMatch[1].trim():'Não informada';
       const cardId=`${TEAMS[team]?.prefix||'c'}u${Date.now()}`;
-      const card=document.createElement('div');card.className='card open';card.id=cardId;card.dataset.team=team;card.dataset.category=item.dataset.category||'';
+      const card=document.createElement('div');card.className='card open';card.id=cardId;card.dataset.team=team;card.dataset.category=item.dataset.category||'';if(item.dataset.etapas)card.dataset.etapas=item.dataset.etapas;
       card.innerHTML=`<div class="card-header" onclick="toggle('${cardId}')"><div class="card-meta"><div class="card-id">OS ${escHtml(osNum)} · Abertura: ${escHtml(aberturaDisplay)}</div><div class="card-name">${escHtml(client)}</div><div class="card-desc">Cliente não validou a solução — chamado reaberto.</div></div><div class="card-right"><div class="age-bar age-fresh"><span class="age-num">0</span><div class="age-label"><span>aberto há</span><span>dias</span></div></div><div class="prazo-badge none">Sem prazo definido</div><div class="update-count"><span style="width:7px;height:7px;border-radius:50%;background:var(--green2);display:inline-block"></span> registros no histórico</div><div class="toggle-btn">ver histórico <svg fill="none" viewBox="0 0 10 6" width="10" height="6" stroke="currentColor" stroke-width="1.5"><path d="M1 1l4 4 4-4"/></svg></div></div></div>`;
       let timelineWrapClone;
       if(clonedTimelineWrap){timelineWrapClone=clonedTimelineWrap.cloneNode(true)}
@@ -2247,7 +2290,8 @@ ${stepsHtml}
       risk:['risk-today','risk-none','risk-extended','risk-ok'].find(r=>card.classList.contains(r))||'',
       ageClass:['age-critical','age-old','age-medium','age-fresh'].find(r=>card.querySelector('.age-bar')?.classList.contains(r))||'',
       updates:reportUpdates(card),
-      earlier:Math.max(0,reportRealSteps(card).length-2)
+      earlier:Math.max(0,reportRealSteps(card).length-2),
+      etapas:readEtapas(card)
     };
   }
   function buildReportHtml(keys){
@@ -2275,6 +2319,10 @@ ${stepsHtml}
         if(c.prorrog)h+=`<span class="rp-prorrog">↻ ${escHtml(c.prorrog)}</span>`;
         h+='</div></div>';
         h+=`<div class="rp-problem"><div class="rp-lbl">Problema (resumo atual)</div><div class="rp-pre">${c.problem?escHtml(c.problem):'Resumo não informado.'}</div></div>`;
+        if(c.etapas.length){
+          const done=c.etapas.filter(e=>e.s==='r').length;
+          h+=`<div class="rp-etapas"><div class="rp-lbl">Etapas: ${done} de ${c.etapas.length} resolvidas</div><div class="rp-et-list">${c.etapas.map(e=>`<span class="rp-et ${e.s}">${e.s==='r'?'✓ ':''}${escHtml(e.n)} · ${e.s==='r'?(e.d?escHtml(shortDate(e.d)):'resolvida'):(e.s==='a'?'em andamento':'pendente')}</span>`).join('')}</div></div>`;
+        }
         h+=`<div class="rp-lbl">${upLabel}</div>`;
         if(!c.updates.length)h+='<div class="rp-upd"><div class="rp-pre">Nenhuma atualização registrada.</div></div>';
         c.updates.forEach(u=>{h+=`<div class="rp-upd"><div class="rp-upd-meta">${escHtml([u.when,u.who].filter(Boolean).join(' · '))}</div><div class="rp-pre">${escHtml(u.text)}</div></div>`});
@@ -2325,6 +2373,71 @@ ${stepsHtml}
   document.getElementById('report-close').addEventListener('click',closeReportPreview);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('report-open'))closeReportPreview()});
 
+  /* ===== Etapas do chamado ===== */
+  const ET_STATUS={p:'Pendente',a:'Em andamento',r:'Resolvida'};
+  function readEtapas(card){
+    try{const a=JSON.parse(card.dataset.etapas||'[]');return Array.isArray(a)?a.filter(e=>e&&clean(e.n)).map(e=>({n:clean(e.n),s:ET_STATUS[e.s]?e.s:'p',d:e.s==='r'?(e.d||''):''})):[]}catch(_){return[]}
+  }
+  const ET_CHECK='<svg viewBox="0 0 10 8" fill="none" stroke="#fff" stroke-width="1.8"><path d="M1 4l3 3 5-6"/></svg>';
+  function updateEtapasLine(card){
+    const old=[...card.children].find(c=>c.classList.contains('etapas-line'));
+    const list=readEtapas(card);
+    if(!list.length){if(old)old.remove();return}
+    const wasOpen=!!old&&old.classList.contains('et-open');
+    const line=old||document.createElement('div');line.className='etapas-line'+(wasOpen?' et-open':'');line.textContent='';
+    const done=list.filter(e=>e.s==='r').length;
+    const row=document.createElement('div');row.className='et-row';
+    row.innerHTML='<span><b>Etapas:</b> '+done+' de '+list.length+' resolvidas</span><span class="et-mini">'+list.map((e,i)=>(i?'<span class="et-link"></span>':'')+'<span class="et-dot '+e.s+'">'+(e.s==='r'?ET_CHECK:'')+'</span>').join('')+'</span><span class="et-arrow">▾</span>';
+    const full=document.createElement('div');full.className='et-full';
+    const track=document.createElement('div');track.className='et-track';
+    list.forEach(e=>{
+      const st=document.createElement('div');st.className='et-step';
+      const sub=e.s==='r'?(e.d?shortDate(e.d):'resolvida'):(e.s==='a'?'em andamento':'pendente');
+      st.innerHTML='<span class="et-dot '+e.s+'">'+(e.s==='r'?ET_CHECK:'')+'</span><div class="et-name">'+escHtml(e.n)+'</div><div class="et-sub '+(e.s==='a'?'a':'')+'">'+escHtml(sub)+'</div>';
+      track.appendChild(st);
+    });
+    full.appendChild(track);
+    const edit=document.createElement('button');edit.type='button';edit.className='et-edit editor-only';edit.dataset.card=card.id;edit.textContent='Editar etapas';
+    full.appendChild(edit);
+    line.append(row,full);
+    if(!old){const strip=[...card.children].find(c=>c.classList.contains('last-update-strip'))||card.querySelector('.card-header');strip.insertAdjacentElement('afterend',line)}
+  }
+  let etapasCardId='';
+  function etapasRowHTML(e){
+    return '<div class="et-edit-row" data-d="'+escHtml(e.d||'')+'" data-prev="'+e.s+'"><input type="text" maxlength="40" placeholder="Nome da etapa" value="'+escHtml(e.n)+'"><select>'+Object.keys(ET_STATUS).map(k=>'<option value="'+k+'"'+(k===e.s?' selected':'')+'>'+ET_STATUS[k]+'</option>').join('')+'</select><button type="button" class="mini-btn et-remove" title="Remover etapa">×</button></div>';
+  }
+  function openEtapasModal(cardId){
+    const card=document.getElementById(cardId);if(!card)return;
+    etapasCardId=cardId;
+    const list=readEtapas(card);
+    document.getElementById('etapas-list').innerHTML=list.map(etapasRowHTML).join('');
+    document.getElementById('etapas-modal').classList.add('open');
+    if(!list.length)document.getElementById('etapas-add').click();
+  }
+  function closeEtapasModal(){document.getElementById('etapas-modal').classList.remove('open');etapasCardId=''}
+  document.getElementById('etapas-add').addEventListener('click',()=>{
+    const box=document.getElementById('etapas-list');box.insertAdjacentHTML('beforeend',etapasRowHTML({n:'',s:'p',d:''}));
+    const inp=box.lastElementChild.querySelector('input');if(inp)inp.focus();
+  });
+  document.getElementById('etapas-list').addEventListener('click',e=>{const b=e.target.closest('.et-remove');if(b)b.closest('.et-edit-row').remove()});
+  document.getElementById('etapas-save').addEventListener('click',()=>{
+    const card=document.getElementById(etapasCardId);if(!card){closeEtapasModal();return}
+    const out=[];
+    document.querySelectorAll('#etapas-list .et-edit-row').forEach(r=>{
+      const n=clean(r.querySelector('input').value).toUpperCase();if(!n)return;
+      const st=r.querySelector('select').value;
+      let d='';if(st==='r')d=(r.dataset.prev==='r'&&r.dataset.d)?r.dataset.d:localToday();
+      out.push({n:n,s:st,d:d});
+    });
+    if(out.length)card.dataset.etapas=JSON.stringify(out);else card.removeAttribute('data-etapas');
+    updateEtapasLine(card);saveRecords();setText('save-state','Etapas atualizadas');closeEtapasModal();
+  });
+  document.addEventListener('click',e=>{
+    if(e.target.matches('[data-close-etapas]')||e.target===document.getElementById('etapas-modal')){closeEtapasModal();return}
+    const eb=e.target.closest('.et-edit');if(eb){e.stopPropagation();openEtapasModal(eb.dataset.card);return}
+    const btn=e.target.closest('.etapas-btn');if(btn){e.stopPropagation();openEtapasModal(btn.dataset.card);return}
+    const row=e.target.closest('.etapas-line .et-row');if(row){row.parentElement.classList.toggle('et-open');0}
+  });
   document.body.dataset.view='dashboard';
   document.querySelectorAll('.view-tab').forEach(tab=>tab.addEventListener('click',()=>{
     document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');document.body.dataset.view=tab.dataset.viewTarget;window.scrollTo({top:0,behavior:'smooth'});
